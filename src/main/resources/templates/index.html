@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Student Management System</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap"
+        rel="stylesheet" />
+    <style>
+        :root {
+            --ink: #0f0e17;
+            --paper: #fffcf5;
+            --accent: #e8572a;
+            --accent2: #f2a65a;
+            --muted: #7c7a8a;
+            --border: #e4e0d8;
+            --card: #ffffff;
+            --success: #2a9d5c;
+            --error: #e8572a;
+            --row-alt: #faf8f3;
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--paper);
+            color: var(--ink);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ── Noise texture overlay ── */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ── Header ── */
+        header {
+            position: relative;
+            padding: 3rem 4rem 2.5rem;
+            border-bottom: 1.5px solid var(--border);
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 1rem;
+            background: var(--card);
+            z-index: 1;
+        }
+
+        header::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 4rem;
+            width: 80px;
+            height: 4px;
+            background: var(--accent);
+            border-radius: 2px;
+        }
+
+        .header-left h1 {
+            font-family: 'Syne', sans-serif;
+            font-size: clamp(1.6rem, 3vw, 2.4rem);
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            line-height: 1.1;
+            color: var(--ink);
+        }
+
+        .header-left h1 span {
+            color: var(--accent);
+        }
+
+        .header-left p {
+            margin-top: 0.4rem;
+            font-size: 0.82rem;
+            color: var(--muted);
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            font-weight: 500;
+        }
+
+        .header-badge {
+            font-family: 'Syne', sans-serif;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--accent);
+            border: 1.5px solid var(--accent);
+            padding: 0.3rem 0.8rem;
+            border-radius: 2px;
+            white-space: nowrap;
+        }
+
+        /* ── Main layout ── */
+        main {
+            position: relative;
+            z-index: 1;
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 3rem 2rem 4rem;
+            display: grid;
+            grid-template-columns: 360px 1fr;
+            gap: 2.5rem;
+            align-items: start;
+        }
+
+        /* ── Section labels ── */
+        .section-label {
+            font-family: 'Syne', sans-serif;
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .section-label::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--border);
+        }
+
+        /* ── Form card ── */
+        .form-card {
+            background: var(--card);
+            border: 1.5px solid var(--border);
+            border-radius: 4px;
+            padding: 2rem;
+            position: sticky;
+            top: 2rem;
+            box-shadow: 4px 4px 0px var(--border);
+        }
+
+        .form-card h2 {
+            font-family: 'Syne', sans-serif;
+            font-size: 1.15rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            color: var(--ink);
+        }
+
+        /* ── Alert messages ── */
+        .alert {
+            padding: 0.7rem 1rem;
+            border-radius: 2px;
+            font-size: 0.83rem;
+            font-weight: 500;
+            margin-bottom: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-6px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .alert-error {
+            background: #fef2ee;
+            color: var(--error);
+            border-left: 3px solid var(--error);
+        }
+
+        .alert-success {
+            background: #edf7f2;
+            color: var(--success);
+            border-left: 3px solid var(--success);
+        }
+
+        /* ── Form fields ── */
+        .field {
+            margin-bottom: 1.1rem;
+        }
+
+        .field label {
+            display: block;
+            font-size: 0.78rem;
+            font-weight: 500;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 0.4rem;
+        }
+
+        .field input {
+            width: 100%;
+            padding: 0.65rem 0.85rem;
+            border: 1.5px solid var(--border);
+            border-radius: 3px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.92rem;
+            color: var(--ink);
+            background: var(--paper);
+            transition: border-color 0.15s, box-shadow 0.15s;
+            outline: none;
+        }
+
+        .field input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(232, 87, 42, 0.1);
+            background: #fff;
+        }
+
+        .field input::placeholder {
+            color: #bbb;
+        }
+
+        /* ── Submit button ── */
+        .btn-submit {
+            width: 100%;
+            margin-top: 0.5rem;
+            padding: 0.75rem;
+            background: var(--ink);
+            color: var(--paper);
+            border: none;
+            border-radius: 3px;
+            font-family: 'Syne', sans-serif;
+            font-size: 0.88rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
+            box-shadow: 3px 3px 0 var(--accent);
+        }
+
+        .btn-submit:hover {
+            background: var(--accent);
+            box-shadow: 3px 3px 0 var(--ink);
+        }
+
+        .btn-submit:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0 var(--ink);
+        }
+
+        /* ── Table panel ── */
+        .table-panel {
+            background: var(--card);
+            border: 1.5px solid var(--border);
+            border-radius: 4px;
+            overflow: hidden;
+            box-shadow: 4px 4px 0px var(--border);
+        }
+
+        .table-header {
+            padding: 1.5rem 2rem 1rem;
+            border-bottom: 1.5px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .table-header h2 {
+            font-family: 'Syne', sans-serif;
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--ink);
+        }
+
+        .count-badge {
+            font-family: 'Syne', sans-serif;
+            font-size: 0.72rem;
+            font-weight: 700;
+            background: var(--ink);
+            color: var(--paper);
+            padding: 0.2rem 0.6rem;
+            border-radius: 20px;
+        }
+
+        /* ── Table ── */
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.88rem;
+        }
+
+        thead tr {
+            background: var(--ink);
+            color: var(--paper);
+        }
+
+        thead th {
+            padding: 0.75rem 1.2rem;
+            text-align: left;
+            font-family: 'Syne', sans-serif;
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+        }
+
+        tbody tr {
+            border-bottom: 1px solid var(--border);
+            transition: background 0.12s;
+        }
+
+        tbody tr:nth-child(even) {
+            background: var(--row-alt);
+        }
+
+        tbody tr:hover {
+            background: #fef2ee;
+        }
+
+        tbody td {
+            padding: 0.8rem 1.2rem;
+            color: #3a3848;
+            vertical-align: middle;
+        }
+
+        .id-cell {
+            font-family: 'Syne', sans-serif;
+            font-weight: 700;
+            font-size: 0.78rem;
+            color: var(--muted);
+        }
+
+        .course-pill {
+            display: inline-block;
+            padding: 0.18rem 0.6rem;
+            background: #f0ece4;
+            border-radius: 2px;
+            font-size: 0.78rem;
+            font-weight: 500;
+            color: var(--ink);
+            letter-spacing: 0.02em;
+        }
+
+        /* ── Empty state ── */
+        .empty-state {
+            padding: 3.5rem 2rem;
+            text-align: center;
+            color: var(--muted);
+        }
+
+        .empty-state .empty-icon {
+            font-size: 2.5rem;
+            margin-bottom: 0.8rem;
+            opacity: 0.4;
+        }
+
+        .empty-state p {
+            font-size: 0.88rem;
+        }
+
+        /* ── Footer ── */
+        footer {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            padding: 1.5rem;
+            font-size: 0.75rem;
+            color: var(--muted);
+            border-top: 1px solid var(--border);
+            letter-spacing: 0.04em;
+        }
+
+        /* ── Responsive ── */
+        @media (max-width: 780px) {
+            header {
+                padding: 2rem 1.5rem 1.5rem;
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            header::after {
+                left: 1.5rem;
+            }
+
+            main {
+                grid-template-columns: 1fr;
+                padding: 1.5rem 1rem;
+            }
+
+            .form-card {
+                position: static;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="header-left">
+            <h1>Student <span>Management</span><br>System</h1>
+            <p>UE23CS352B · Object Oriented Analysis and Design · Lab 8</p>
+        </div>
+        <div class="header-badge">MVC · Spring Boot · H2</div>
+    </header>
+
+    <main>
+
+        <!-- ── Registration Form ── -->
+        <aside>
+            <div class="section-label">Register</div>
+            <div class="form-card">
+                <h2>New Student</h2>
+
+                <!-- Error message -->
+                <div th:if="${error}" class="alert alert-error">
+                    ⚠ <span th:text="${error}"></span>
+                </div>
+
+                <!-- Success message -->
+                <div th:if="${success}" class="alert alert-success">
+                    ✓ <span th:text="${success}"></span>
+                </div>
+
+                <form th:action="@{/save}" th:object="${student}" method="post">
+
+                    <div class="field">
+                        <label for="name">Full Name</label>
+                        <input type="text" id="name" th:field="*{name}" placeholder="e.g. Samved Kumar" required />
+                    </div>
+
+                    <div class="field">
+                        <label for="email">Email Address</label>
+                        <input type="email" id="email" th:field="*{email}" placeholder="e.g. samved@pes.edu" required />
+                    </div>
+
+                    <div class="field">
+                        <label for="course">Course</label>
+                        <input type="text" id="course" th:field="*{course}" placeholder="e.g. Computer Science"
+                            required />
+                    </div>
+
+                    <button type="submit" class="btn-submit">Register Student →</button>
+
+                </form>
+            </div>
+        </aside>
+
+        <!-- ── Student Table ── -->
+        <section>
+            <div class="section-label">Records</div>
+            <div class="table-panel">
+                <div class="table-header">
+                    <h2>Enrolled Students</h2>
+                    <span class="count-badge" th:text="${students != null ? students.size() + ' total' : '0 total'}">
+                    </span>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Course</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="s : ${students}">
+                                <td class="id-cell" th:text="'#' + ${s.id}"></td>
+                                <td th:text="${s.name}"></td>
+                                <td th:text="${s.email}"></td>
+                                <td><span class="course-pill" th:text="${s.course}"></span></td>
+                            </tr>
+
+                            <tr th:if="${students == null or students.isEmpty()}">
+                                <td colspan="4">
+                                    <div class="empty-state">
+                                        <div class="empty-icon">📋</div>
+                                        <p>No students registered yet.<br>Use the form to add one.</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer>
+        PES University · Department of Computer Science and Engineering
+    </footer>
+
+</body>
+
+</html>
